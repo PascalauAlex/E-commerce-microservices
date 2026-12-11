@@ -187,10 +187,14 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
+    { name = "pika" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "fastapi", extras = ["standard"], specifier = ">=0.167.0" }]
+requires-dist = [
+    { name = "fastapi", extras = ["standard"], specifier = ">=0.167.0" },
+    { name = "pika", specifier = ">=1.5.1" },
+]
 
 [[package]]
 name = "email-validator"
@@ -729,6 +733,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/5d/e3/0ca58e5de2e369d4291772ec05cb7e1693dc1348e0639a4244c0d0409b15/opentelemetry_semantic_conventions-0.67b1.tar.gz", hash = "sha256:5df8882bf844fb44d1a8e9be1ac71264fbb8a810e3a88bc677677f486c8e6208", size = 163101, upload-time = "2026-12-04T21:26:17.469Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/86/79/f9dd026aae9d361774fcf697c8494dd89f9817636bbccb23bc884ef92f02/opentelemetry_semantic_conventions-0.67b1-py3-none-any.whl", hash = "sha256:d791e8a68949c606b1e47c0eaadca2ea7e100923852e7cd0d2957f5c6b46b19c", size = 223065, upload-time = "2026-12-04T21:26:01.74Z" },
+]
+
+[[package]]
+name = "pika"
+version = "1.5.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/28/60/713e84542601bcc09e9b73fab5100687d55bde7d08b8958f69425c63d983/pika-1.5.1.tar.gz", hash = "sha256:da53d09a683bcf802e03dd6fe1cc807d33174704edd27ad9458908b7ee89c1d5", size = 207770, upload-time = "2026-12-02T21:00:32.511Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/dd/6a/1adfa61c61f425f2192409c69ea1c4ecc5470f42fa453ff3f57d713a7a9b/pika-1.5.1-py3-none-any.whl", hash = "sha256:251ec51a8064edeac1c41e549355774beb8cc9662b646e7a87b1794fda0a47ce", size = 217921, upload-time = "2026-12-02T21:00:30.667Z" },
 ]
 
 [[package]]
