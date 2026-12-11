@@ -2,9 +2,6 @@ import time
 import pika
 
 
-
-
-
 class EventProducer:
     def __init__(self, region: str):
         self.region = region
@@ -14,6 +11,7 @@ class EventProducer:
         self.channel = None
 
     def connect(self) -> pika.Connection | None:
+        """ Create a connection over"""
         while True:
             try:
                 params = pika.ConnectionParameters(host=self.host)
@@ -39,10 +37,11 @@ class EventProducer:
         if not self.channel:
             raise ValueError("Connect to a channel before emitting any events")
 
-        channel = self.connection.channel()
-        channel.queue_declare(queue=self.queue,durable=True)
-        channel.basic_publish(exchange="",
+        self.channel.basic_publish(exchange="",
                               routing_key=self.queue,
                               body=event)
+
+    def cleanup(self):
+        self.connection.close()
 
 
