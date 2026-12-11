@@ -1,36 +1,35 @@
 import time
-import pika
+import aio_pika
+
+# TODO: Finish async aio_pika implementation
 
 
 class EventProducer:
     def __init__(self, region: str):
         self.region = region
-        self.host = "localhost:4000"
+        self.url = "localhost:805432"
         self.queue = "queue_".join(self.region)
-        self.connection : pika.Connection
+        self.connection : aio_pika.Connection
         self.channel = None
 
-    def connect(self) -> pika.Connection | None:
+    async def connect_to_rabbitmq(self) -> aio_pika.Connection | None:
         """ Create a connection over"""
-        while True:
-            try:
-                params = pika.ConnectionParameters(host=self.host)
-                connection = pika.Connection(parameters=params)
+        try:
+            connection = await aio_pika.connect(url=self.url)
 
-                if connection:
-                    self.connection = connection
-                return connection
-            except pika.connection.exceptions.AMQPConnectionError as e:
-                print(f"Error while creating a connection : {e}")
-                time.sleep(3)
+            if connection:
+                self.connection = connection
+            return connection
+        except aio_pika.exceptions.AMQPConnectionError as e:
+            print(f"Error while creating a connection : {e}")
 
-    def create_channel(self):
+
+    async def create_channel(self):
         self.channel = self.connection.channel()
-        self.channel.queue_declare(queue=self.queue, durable=True)
+        await self.channel.declare_queue(name=self.queue,durable=True)
 
 
-
-    def produce_event(self, event: dict, exchange : str = "", routing_key : str = ""):
+    async def produce_event(self, event: dict, exchange : str = "", routing_key : str = ""):
         if not self.connection:
             raise ValueError("Create a connection using connect() method before producing an event")
 
@@ -40,6 +39,12 @@ class EventProducer:
         self.channel.basic_publish(exchange="",
                               routing_key=self.queue,
                               body=event)
+        await self.channel.default_exchange.publish(
+            aio_pika.Message(body=bytes(event),timestamp=time.time()),
+            routing_key=self.queue,
+
+        )
+
 
     def cleanup(self):
         self.connection.close()
