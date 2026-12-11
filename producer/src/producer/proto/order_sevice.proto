@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+service SubmitOrderEventsService{
+  rpc SubmitOrder(OrderEvent) returns (EventResponse);
+}
+
+
+message OrderEvent{
+  string order_id = 1;
+  string client_id = 2;
+  double order_total_value = 3;
+  optional string client_email = 4;
+  optional string client_phone_number = 5;
+}
+
+
+message EventResponse{
+  string status = 1;
+  string message = 2;
+}
