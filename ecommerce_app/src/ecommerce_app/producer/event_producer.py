@@ -1,52 +1,42 @@
+import json
 import time
 import aio_pika
 
-# TODO: Finish async aio_pika implementation
-
+def convert_dict_to_bytes(dictionary : dict):
+    return bytes(dictionary)
 
 class EventProducer:
     def __init__(self, region: str):
         self.region = region
-        self.url = "localhost:805432"
-        self.queue = "queue_".join(self.region)
-        self.connection : aio_pika.Connection
+        self.url = "http://localhost:5672" # Default RabbitMQ port
+        self.queue = f"queue_{self.region}"
+        self.connection: aio_pika.Connection | None = None
         self.channel = None
 
     async def connect_to_rabbitmq(self) -> aio_pika.Connection | None:
-        """ Create a connection over"""
+        """ Create a connection for RabbitMQ """
         try:
-            connection = await aio_pika.connect(url=self.url)
-
-            if connection:
-                self.connection = connection
-            return connection
+            connection = await aio_pika.connect(host="localhost",port=5672)
+            self.connection = connection
+            return self.connection
         except aio_pika.exceptions.AMQPConnectionError as e:
             print(f"Error while creating a connection : {e}")
 
-
     async def create_channel(self):
-        self.channel = self.connection.channel()
-        await self.channel.declare_queue(name=self.queue,durable=True)
+        self.channel = await self.connection.channel()
+        await self.channel.declare_queue(name=self.queue, durable=True)
 
-
-    async def produce_event(self, event: dict, exchange : str = "", routing_key : str = ""):
+    async def produce_event(self, event: dict, exchange: str = "", routing_key: str = ""):
         if not self.connection:
-            raise ValueError("Create a connection using connect() method before producing an event")
-
+            raise AttributeError("Create a connection using connect() method before producing an event")
         if not self.channel:
-            raise ValueError("Connect to a channel before emitting any events")
+            raise AttributeError("Connect to a channel before emitting any events")
 
-        self.channel.basic_publish(exchange="",
-                              routing_key=self.queue,
-                              body=event)
         await self.channel.default_exchange.publish(
-            aio_pika.Message(body=bytes(event),timestamp=time.time()),
+            aio_pika.Message(body=json.dumps(event).encode(), content_type="application/json"),
             routing_key=self.queue,
-
         )
 
-
-    def cleanup(self):
-        self.connection.close()
-
-
+    async def cleanup(self):
+        if self.connection:
+            await self.connection.close()

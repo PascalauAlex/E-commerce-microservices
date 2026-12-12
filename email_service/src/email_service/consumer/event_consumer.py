@@ -1,11 +1,14 @@
+import datetime
+import json
+
 import pika
 import time
 from typing import Optional
 
 
 def callback(ch, method, properties, body):
-    body = dict(body)
-    print(f" [{time.time()}] Received {body}")
+    body = json.loads(body)
+    print(f" [{datetime.datetime.now()}] Received {body}")
 
 
 class EventConsumer:
