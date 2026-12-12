@@ -44,11 +44,14 @@ async def send_order(order_id: int, event_producer : RabbitMQDep,total_price: fl
         "order_id":order_id,
         "total_price":total_price
     }
-    try:
-        await event_producer.produce_event(event)
-    except aio_pika.exceptions.AMQPConnectionError as e:
-        print(f"RabbitMQ connection closed : {e}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail="Error while connecting to RabbitMQ")
+    if event_producer.is_healthy():
+        try:
+            await event_producer.produce_event(event)
+        except aio_pika.exceptions.AMQPError as e:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=e)
+
     return Response(status_code=HTTPStatus.OK, content="Order was sent successfully!")
+
+
 
 

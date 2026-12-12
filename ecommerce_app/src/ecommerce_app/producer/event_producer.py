@@ -1,6 +1,5 @@
 import asyncio
 import json
-import time
 import aio_pika
 
 
@@ -64,3 +63,12 @@ class EventProducer:
         """ Try to close the connection """
         if self.connection:
             await self.connection.close()
+
+    def is_healthy(self):
+       """ Check if the connection and channel are established
+            :return bool
+       """
+       if not self.connection and not self.channel:
+           return False
+       else:
+           return True
