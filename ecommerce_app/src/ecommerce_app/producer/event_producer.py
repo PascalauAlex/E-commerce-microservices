@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 import aio_pika
@@ -14,14 +15,26 @@ class EventProducer:
         self.connection: aio_pika.Connection | None = None
         self.channel = None
 
-    async def connect_to_rabbitmq(self) -> aio_pika.Connection | None:
-        """ Create a connection for RabbitMQ and store it into object memory"""
-        try:
-            connection = await aio_pika.connect(host="localhost",port=5672)
-            self.connection = connection
-            return self.connection
-        except aio_pika.exceptions.AMQPConnectionError as e:
-            print(f"Error while creating a connection : {e}")
+    async def connect_to_rabbitmq(self, max_retries : int = 4, delay : int = 5) -> aio_pika.Connection | None:
+        """ Create a connection for RabbitMQ and store it into object memory
+            Retry connecting to the service 3 times before raising an error.
+        """
+        # Saving
+        last_error : aio_pika.exceptions.AMQPConnectionError | None = None
+
+        for attempt in range(max_retries):
+            print(f" ▕  Attempt {attempt+1} trying to connect to RabbitMQ instance on: {self.url}")
+            try:
+                self.connection = await aio_pika.connect(host="localhost",port=5672)
+                print(f" ▕  Connection established SUCCESSFULLY with RabbitMQ on: {self.url}")
+                return self.connection
+            except aio_pika.exceptions.AMQPConnectionError as e:
+                last_error = e
+                print(f"Error while creating a connection : {e}")
+                if attempt < max_retries - 1:
+                    print(f"Waiting {delay} seconds before retying...")
+                    await asyncio.sleep(delay)
+        raise aio_pika.exceptions.AMQPConnectionError(f"RabbitMQ service on  {self.url}  is not available after {max_retries - 1}") from last_error
 
     async def create_channel(self):
         """ Create a channel using the connection and declare a queue ( queue prefix + region )"""

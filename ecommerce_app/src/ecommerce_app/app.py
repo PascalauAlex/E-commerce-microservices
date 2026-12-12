@@ -22,12 +22,15 @@ async def rabbitmq_event_producer():
        await event_producer.connect_to_rabbitmq()
        await event_producer.create_channel()
        yield event_producer # Hold a producer for whole app lifespan
-    except Exception as e:
+    except aio_pika.exceptions.AMQPConnectionError as e:
         print(f"Error on rabbitMQ dependency : {e}")
-        pass
+        empty_event_producer = EventProducer(region="romania")
+        print(" ▕  Application is holding an empty event producer.")
+        yield empty_event_producer
     finally:
         if event_producer.connection:
             await event_producer.cleanup()
+
 
 
 RabbitMQDep = Annotated[EventProducer, Depends(rabbitmq_event_producer,scope="lifespan")]
