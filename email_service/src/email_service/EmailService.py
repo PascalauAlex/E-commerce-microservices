@@ -1,12 +1,24 @@
+import threading
+
 from email_service.consumer.event_consumer import EventConsumer
 import sys
 import os
 
+def run():
+    while not threading.Event().wait(timeout=1):
+        pass
+
 def main():
     consumer = EventConsumer(region="romania")
     consumer.connect()
+    print("Connection established with RabbitMQ")
     consumer.create_channel()
-    consumer.consume_event()
+    print("Channel created.")
+    try:
+        consumer.consume_event()
+        run()
+    except KeyboardInterrupt:
+        print(f"[{consumer.region} consumer] is shutting down...")
 
 
 if __name__ == "__main__":
