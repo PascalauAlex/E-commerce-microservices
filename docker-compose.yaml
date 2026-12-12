@@ -1,3 +1,59 @@
 services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq_broker
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      RABBITMQ_DEFAULT_USER : test
+      RABBITMQ_DEFAULT_PASS: test
+
   ecommerce_service:
+    build: ./ecommerce_app/.
+    container_name: ecommerce_app
+    ports:
+      - "8000:8000"
+    environment:
+      RABBITMQ_HOST : rabbitmq
+      RABBITMQ_DEFAULT_USER : test
+      RABBITMQ_DEFAULT_PASS : test
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  email_service:
+    build: ./email_service/.
+    container_name: email_service
+    ports:
+      - "8001:8001"
+    environment:
+      RABBITMQ_HOST : rabbitmq
+      RABBITMQ_DEFAULT_USER : test
+      RABBITMQ_DEFAULT_PASS : test
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  audit_service:
+    build: ./audit_service/.
+    container_name: audit_service
+    ports:
+      - "8002:8002"
+    environment:
+      RABBITMQ_HOST : rabbitmq
+      RABBITMQ_DEFAULT_USER : test
+      RABBITMQ_DEFAULT_PASS : test
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+
+
+
 

@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+
 import aio_pika
 
 
@@ -7,9 +9,11 @@ class EventProducer:
     def __init__(self, region: str):
         # Producer attributes
         self.region = region # Create a region for the service for witch a new queue is initialized
-        self.url = "http://localhost:5672" # Default RabbitMQ port
-        self.queue = f"queue_{self.region}"
+        self.host = os.environ.get("RABBITMQ_HOST","") # Default RabbitMQ port
+        self.rabbitmq_user = os.environ.get("RABBITMQ_DEFAULT_USER", "")
+        self.rabbitmq_password = os.environ.get("RABBITMQ_DEFAULT_PASS","")
 
+        self.queue = f"queue_{self.region}"
         # Connection
         self.connection: aio_pika.Connection | None = None
         self.channel = None
@@ -22,14 +26,14 @@ class EventProducer:
         last_error : aio_pika.exceptions.AMQPConnectionError | None = None
 
         for attempt in range(max_retries):
-            print(f" ▕  Attempt {attempt+1} trying to connect to RabbitMQ instance on: {self.url}")
+            print(f" ▕  Attempt {attempt+1} trying to connect to RabbitMQ instance on: {self.host}")
             try:
-                self.connection = await aio_pika.connect(host="localhost",port=5672)
-                print(f" ▕  Connection established SUCCESSFULLY with RabbitMQ on: {self.url}")
+                self.connection = await aio_pika.connect(host=self.host,port=5672,login=self.rabbitmq_user,password=self.rabbitmq_password)
+                print(f" ▕  Connection established SUCCESSFULLY with RabbitMQ on: {self.host}")
                 return self.connection
             except aio_pika.exceptions.AMQPConnectionError as e:
                 last_error = e
-                print(f"Error while creating a connection : {e}")
+                print(f"Error while creating a connection : {e.reason}")
                 if attempt < max_retries - 1:
                     print(f"Waiting {delay} seconds before retying...")
                     await asyncio.sleep(delay)

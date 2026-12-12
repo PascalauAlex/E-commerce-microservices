@@ -1,3 +1,5 @@
+import os
+
 import pika
 import json
 import datetime
@@ -5,7 +7,11 @@ import datetime
 
 def create_connection():
     try:
-        params = pika.ConnectionParameters(host="localhost",port=5672)
+        params = pika.ConnectionParameters(host=os.environ.get("RABBITMQ_HOST",""),
+                                           port=5672,
+                                           credentials=pika.PlainCredentials(
+                                               username=os.environ.get("RABBITMQ_DEFAULT_USER",""),
+                                               password=os.environ.get("RABBITMQ_DEFAULT_PASS","")))
         connection = pika.Connection(parameters=params)
     except pika.connection.exceptions.AMQPConnectionError as e:
         print(f"An error occurred while connecting to RabbitMQ : {e}")

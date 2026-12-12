@@ -1,5 +1,6 @@
 import datetime
 import json
+import os
 
 import pika
 import time
@@ -14,7 +15,9 @@ def callback(ch, method, properties, body):
 class EventConsumer:
     def __init__(self, region: str):
         self.region = region
-        self.host = "localhost"
+        self.host = os.environ.get("RABBITMQ_HOST","") # Default RabbitMQ port
+        self.rabbitmq_user = os.environ.get("RABBITMQ_DEFAULT_USER", "")
+        self.rabbitmq_password = os.environ.get("RABBITMQ_DEFAULT_PASS","")
         self.queue = f"queue_{self.region}"
         self.connection : pika.Connection | None = None
         self.channel = None
@@ -25,7 +28,10 @@ class EventConsumer:
         """
 
         try:
-            params = pika.ConnectionParameters(host=self.host)
+            params = pika.ConnectionParameters(host=self.host,port=5672,
+                                               credentials=pika.PlainCredentials(
+                                                   username=self.rabbitmq_user,
+                                                   password=self.rabbitmq_password))
             connection = pika.Connection(parameters=params)
             self.connection = connection
         except pika.connection.exceptions.AMQPConnectionError as e:
