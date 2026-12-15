@@ -1,6 +1,5 @@
 from http import HTTPStatus
 from typing import Annotated
-
 import aio_pika
 import fastapi
 from fastapi import Depends, HTTPException
@@ -10,7 +9,8 @@ from ecommerce_app.producer.event_producer import EventProducer
 
 app = fastapi.FastAPI(
     title="Ecommerce app",
-    description="Demonstrative e-commerce app propagating events to other services"
+    description="Demonstrative e-commerce app propagating events to other services",
+    version="0.1.0",
 )
 
 
@@ -32,11 +32,9 @@ async def rabbitmq_event_producer():
             await event_producer.cleanup()
 
 
-
 RabbitMQDep = Annotated[EventProducer, Depends(rabbitmq_event_producer,scope="lifespan")]
 
 # === Dependencies === #
-
 
 @app.post(path="/order")
 async def send_order(order_id: int, event_producer : RabbitMQDep,total_price: float):
@@ -51,6 +49,7 @@ async def send_order(order_id: int, event_producer : RabbitMQDep,total_price: fl
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=e)
 
     return Response(status_code=HTTPStatus.OK, content="Order was sent successfully!")
+
 
 
 
